@@ -1,0 +1,192 @@
+{
+  "name": "azure-foundry-responses",
+  "displayName": "Azure Foundry Responses Provider",
+  "description": "Provides an Azure AI Foundry / APIM endpoint (Responses API, OpenAI-compatible, api-key header auth) as a chat model for GitHub Copilot Chat.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tmlksu/azure-ai-foundry-connector.git"
+  },
+  "engines": {
+    "vscode": "^1.125.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "keywords": [
+    "azure",
+    "foundry",
+    "openai",
+    "responses",
+    "copilot",
+    "apim"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languageModelChatProviders": [
+      {
+        "vendor": "azure-foundry",
+        "displayName": "Azure Foundry (Responses)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "azureFoundry.setApiKey",
+        "title": "Set API Key",
+        "category": "Azure Foundry"
+      },
+      {
+        "command": "azureFoundry.clearApiKey",
+        "title": "Clear API Key",
+        "category": "Azure Foundry"
+      },
+      {
+        "command": "azureFoundry.refreshModels",
+        "title": "Refresh Models",
+        "category": "Azure Foundry"
+      },
+      {
+        "command": "azureFoundry.openSettings",
+        "title": "Open Settings",
+        "category": "Azure Foundry"
+      }
+    ],
+    "configuration": {
+      "title": "Azure Foundry Responses Provider",
+      "properties": {
+        "azureFoundry.endpoint": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Base URL of the Responses API endpoint. The extension appends `/responses` to this value.\n\nExample (Azure API Management facade): `https://<hostname>.azure-api.net/aifoundry/openai`"
+        },
+        "azureFoundry.apiVersion": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Optional. When set, added as the `api-version` query parameter (needed for native Azure OpenAI Responses endpoints, e.g. `2025-04-01-preview`). Leave empty for OpenAI-compatible endpoints."
+        },
+        "azureFoundry.useEnvApiKey": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "When no API key has been stored via **Azure Foundry: Set API Key**, fall back to the `AZURE_OPENAI_API_KEY` environment variable."
+        },
+        "azureFoundry.models": {
+          "type": "array",
+          "markdownDescription": "Models to register in the Copilot model picker. `id` is the deployment/model name sent to the API.",
+          "default": [
+            {
+              "id": "gpt-4.1",
+              "name": "GPT-4.1 (Foundry)",
+              "family": "gpt-4.1",
+              "version": "2025-04-14",
+              "maxInputTokens": 128000,
+              "maxOutputTokens": 16384,
+              "capabilities": {
+                "imageInput": true,
+                "toolCalling": true
+              }
+            }
+          ],
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "family"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Deployment name / model id used in API calls."
+              },
+              "name": {
+                "type": "string",
+                "description": "Display name shown in the model picker."
+              },
+              "family": {
+                "type": "string",
+                "description": "Model family (e.g. gpt-4.1, o3)."
+              },
+              "version": {
+                "type": "string",
+                "description": "Model version string."
+              },
+              "maxInputTokens": {
+                "type": "number",
+                "default": 128000
+              },
+              "maxOutputTokens": {
+                "type": "number",
+                "default": 16384
+              },
+              "capabilities": {
+                "type": "object",
+                "properties": {
+                  "imageInput": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "toolCalling": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              },
+              "reasoningEffort": {
+                "type": "string",
+                "enum": [
+                  "minimal",
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "description": "Reasoning effort for reasoning models (o-series, gpt-5). Omit for non-reasoning models."
+              },
+              "isUserSelectable": {
+                "type": "boolean",
+                "default": true
+              }
+            }
+          }
+        },
+        "azureFoundry.defaultParameters": {
+          "type": "object",
+          "default": {
+            "temperature": 0.2
+          },
+          "description": "Default sampling parameters applied to non-reasoning models.",
+          "properties": {
+            "temperature": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "default": 0.2
+            }
+          }
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./ --noEmit",
+    "build": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap",
+    "release": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --minify",
+    "vscode:prepublish": "npm run release",
+    "package": "npm run release && vsce package --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.40",
+    "@types/vscode": "^1.125.0",
+    "@vscode/vsce": "^3.9.1",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "openai": "^6.35.0"
+  }
+}
