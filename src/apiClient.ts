@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
 import OpenAI from 'openai';
-import { DefaultParameters, FoundryModelConfig, TokenUsage } from './types';
+import { DefaultParameters, FoundryModelConfig, ReasoningEffort, TokenUsage } from './types';
 import { convertToOpenAIMessages, convertToOpenAITools } from './messageConverter';
 
 export interface ChatCompletionOptions {
     model: FoundryModelConfig;
+    /** Effective reasoning effort for this request (runtime-selected or model default). */
+    reasoningEffort?: ReasoningEffort;
     messages: readonly vscode.LanguageModelChatRequestMessage[];
     tools?: readonly vscode.LanguageModelChatTool[];
     toolMode?: vscode.LanguageModelChatToolMode;
@@ -64,6 +66,7 @@ export class ResponsesApiClient {
         token: vscode.CancellationToken
     ): AsyncGenerator<StreamResponsePart> {
         const { model, messages, tools, modelOptions, defaultParameters } = options;
+        const reasoningEffort = options.reasoningEffort ?? model.reasoningEffort;
         const openaiMessages = convertToOpenAIMessages(messages);
 
         // Map OpenAI Chat-Completions-shaped messages into Responses API `input` items.
@@ -115,9 +118,9 @@ export class ResponsesApiClient {
             stream: true
         } as OpenAI.Responses.ResponseCreateParamsStreaming;
 
-        if (model.reasoningEffort) {
+        if (reasoningEffort) {
             (params as unknown as Record<string, unknown>)['reasoning'] = {
-                effort: model.reasoningEffort
+                effort: reasoningEffort
             };
         } else if (modelOptions?.temperature !== undefined) {
             params.temperature = modelOptions.temperature as number;

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { ReasoningEffortSchema } from './reasoningEffort';
 
 /** Reasoning effort for reasoning models. */
 export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high';
@@ -17,7 +18,10 @@ export interface FoundryModelConfig {
     maxInputTokens: number;
     maxOutputTokens: number;
     capabilities: ModelCapabilities;
+    /** Default reasoning effort; also the dropdown default in the model picker. */
     reasoningEffort?: ReasoningEffort;
+    /** Restrict the picker dropdown to a subset of efforts. Defaults to all. */
+    supportedReasoningEfforts?: ReasoningEffort[];
     isUserSelectable?: boolean;
 }
 
@@ -33,8 +37,19 @@ export interface ProviderConfig {
     defaultParameters: DefaultParameters;
 }
 
-/** Model info returned to VS Code, carrying the source config for later use. */
+/**
+ * Model info returned to VS Code, carrying the source config for later use.
+ *
+ * `configurationSchema` is part of the `chatProvider` proposed API — it renders
+ * a per-model settings dropdown (here: reasoning effort) in the Copilot model
+ * picker. On stable VS Code without the proposal enabled it is ignored.
+ */
 export interface FoundryModelInfo extends vscode.LanguageModelChatInformation {
+    configurationSchema?: {
+        properties: {
+            reasoningEffort: ReasoningEffortSchema;
+        };
+    };
     _config: FoundryModelConfig;
 }
 

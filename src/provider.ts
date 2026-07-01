@@ -9,6 +9,7 @@ import {
 } from './types';
 import { ResponsesApiClient, StreamResponsePart } from './apiClient';
 import { estimateMessageTokenCount, estimateTokenCount } from './messageConverter';
+import { createReasoningEffortSchema, RequestOptionsLike, resolveReasoningEffort } from './reasoningEffort';
 
 /**
  * Registers Azure Foundry Responses models as a VS Code language model chat
@@ -98,7 +99,7 @@ export class FoundryChatProvider implements vscode.LanguageModelChatProvider<Fou
     }
 
     private toModelInfo(model: FoundryModelConfig): FoundryModelInfo {
-        return {
+        const info: FoundryModelInfo = {
             id: `azure-foundry:${model.id}`,
             name: model.name,
             detail: 'Azure Foundry',
@@ -113,6 +114,20 @@ export class FoundryChatProvider implements vscode.LanguageModelChatProvider<Fou
             },
             _config: model
         };
+
+        // Reasoning models get a per-model effort dropdown in the picker
+        // (chatProvider proposed API; ignored on stable VS Code).
+        if (model.reasoningEffort) {
+            info.configurationSchema = {
+                properties: {
+                    reasoningEffort: createReasoningEffortSchema(
+                        model.reasoningEffort,
+                        model.supportedReasoningEfforts
+                    )
+                }
+            };
+        }
+        return info;
     }
 
     async provideLanguageModelChatResponse(
@@ -133,10 +148,18 @@ export class FoundryChatProvider implements vscode.LanguageModelChatProvider<Fou
             );
         }
 
-        this.out.info(`Generating response with model: ${model.name} (${model._config.id})`);
+        const effort = resolveReasoningEffort(
+            options as RequestOptionsLike,
+            model._config.reasoningEffort
+        );
+        this.out.info(
+            `Generating response with model: ${model.name} (${model._config.id})` +
+            (effort ? `, reasoning effort: ${effort}` : '')
+        );
 
         const stream = this.client.stream({
             model: model._config,
+            reasoningEffort: effort,
             messages,
             tools: options.tools,
             toolMode: options.toolMode,

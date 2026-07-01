@@ -2,7 +2,7 @@
   "name": "azure-foundry-responses",
   "displayName": "Azure Foundry Responses Provider",
   "description": "Provides an Azure AI Foundry / APIM endpoint (Responses API, OpenAI-compatible, api-key header auth) as a chat model for GitHub Copilot Chat.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "local",
   "license": "MIT",
   "repository": {
@@ -26,6 +26,9 @@
   ],
   "activationEvents": [
     "onStartupFinished"
+  ],
+  "enabledApiProposals": [
+    "chatProvider"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -145,7 +148,20 @@
                   "medium",
                   "high"
                 ],
-                "description": "Reasoning effort for reasoning models (o-series, gpt-5). Omit for non-reasoning models."
+                "description": "Default reasoning effort for reasoning models (o-series, gpt-5). Also the default of the per-model effort dropdown in the picker. Omit for non-reasoning models."
+              },
+              "supportedReasoningEfforts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "minimal",
+                    "low",
+                    "medium",
+                    "high"
+                  ]
+                },
+                "description": "Optional. Restrict the picker effort dropdown to a subset. Defaults to all four."
               },
               "isUserSelectable": {
                 "type": "boolean",
